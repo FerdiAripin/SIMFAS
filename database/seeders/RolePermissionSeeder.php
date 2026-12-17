@@ -2,16 +2,46 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class RolePermissionSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        //
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $permissions = [
+            'users.manage',
+            'roles.manage',
+            'integrations.manage',
+            'activity-log.view',
+        ];
+
+        foreach ($permissions as $permission) {
+            Permission::findOrCreate($permission, 'web');
+        }
+
+        foreach (config('simfas.roles') as $role) {
+            Role::findOrCreate($role, 'web');
+        }
+
+        Role::findByName('super_admin', 'web')->syncPermissions($permissions);
+
+        $admin = User::firstOrCreate(
+            ['email' => 'superadmin@simfas.test'],
+            [
+                'name' => 'Super Admin',
+                'password' => Hash::make('password'),
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ]
+        );
+
+        $admin->syncRoles('super_admin');
     }
 }
