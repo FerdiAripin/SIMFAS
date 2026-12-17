@@ -3,6 +3,8 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
+use App\Http\Controllers\SuperAdmin\PermissionController as SuperAdminPermissionController;
+use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -36,6 +38,10 @@ Route::middleware(['auth', 'role:super_admin'])
         Route::get('dashboard', SuperAdminDashboardController::class)->name('dashboard');
 
         Route::resource('users', SuperAdminUserController::class)->except(['show']);
+
+        Route::resource('roles', SuperAdminRoleController::class)->only(['index', 'edit', 'update']);
+
+        Route::resource('permissions', SuperAdminPermissionController::class)->only(['index', 'store', 'destroy']);
     });
 
 require __DIR__ . '/auth.php';

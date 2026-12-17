@@ -15,14 +15,7 @@ class RolePermissionSeeder extends Seeder
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $permissions = [
-            'users.manage',
-            'roles.manage',
-            'integrations.manage',
-            'activity-log.view',
-        ];
-
-        foreach ($permissions as $permission) {
+        foreach (config('simfas.core_permissions') as $permission) {
             Permission::findOrCreate($permission, 'web');
         }
 
@@ -30,7 +23,7 @@ class RolePermissionSeeder extends Seeder
             Role::findOrCreate($role, 'web');
         }
 
-        Role::findByName('super_admin', 'web')->syncPermissions($permissions);
+        Role::findByName('super_admin', 'web')->syncPermissions(Permission::all());
 
         $admin = User::firstOrCreate(
             ['email' => 'superadmin@simfas.test'],

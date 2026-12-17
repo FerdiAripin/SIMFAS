@@ -21,6 +21,13 @@
                             Pengguna
                         </x-nav-link>
                     @endrole
+
+                    <x-nav-link :href="route('super-admin.roles.index')" :active="request()->routeIs('super-admin.roles.*')">
+                        Role
+                    </x-nav-link>
+                    <x-nav-link :href="route('super-admin.permissions.index')" :active="request()->routeIs('super-admin.permissions.*')">
+                        Permission
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -90,6 +97,13 @@
                     Pengguna
                 </x-responsive-nav-link>
             @endrole
+
+            <x-responsive-nav-link :href="route('super-admin.roles.index')" :active="request()->routeIs('super-admin.roles.*')">
+                Role
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('super-admin.permissions.index')" :active="request()->routeIs('super-admin.permissions.*')">
+                Permission
+            </x-responsive-nav-link>
         </div>
 
         <!-- Responsive Settings Options -->

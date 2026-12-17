@@ -15,4 +15,11 @@ return [
         'petugas_ruangan',
         'petugas_inventaris',
     ],
+
+    'core_permissions' => [
+        'users.manage',
+        'roles.manage',
+        'integrations.manage',
+        'activity-log.view',
+    ],
 ];
