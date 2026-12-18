@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\ActivityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -19,6 +20,8 @@ class StaffAuthenticatedSessionController extends Controller
         $request->authenticate('staff');
 
         $request->session()->regenerate();
+
+        ActivityLog::record('staff.login', 'Login ke sistem');
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SuperAdmin\ActivityLogController as SuperAdminActivityLogController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
-use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
+use App\Http\Controllers\SuperAdmin\IntegrationController as SuperAdminIntegrationController;
 use App\Http\Controllers\SuperAdmin\PermissionController as SuperAdminPermissionController;
 use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
+use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -42,6 +44,16 @@ Route::middleware(['auth', 'role:super_admin'])
         Route::resource('roles', SuperAdminRoleController::class)->only(['index', 'edit', 'update']);
 
         Route::resource('permissions', SuperAdminPermissionController::class)->only(['index', 'store', 'destroy']);
+
+        Route::get('integrations', [SuperAdminIntegrationController::class, 'index'])->name('integrations.index');
+        Route::put('integrations/{group}', [SuperAdminIntegrationController::class, 'update'])
+            ->where('group', 'whatsapp|google-calendar|email')
+            ->name('integrations.update');
+        Route::post('integrations/{group}/test', [SuperAdminIntegrationController::class, 'test'])
+            ->where('group', 'whatsapp|google-calendar|email')
+            ->name('integrations.test');
+
+        Route::get('activity-logs', [SuperAdminActivityLogController::class, 'index'])->name('activity-logs.index');
     });
 
 require __DIR__ . '/auth.php';
