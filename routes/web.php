@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Peminjam\BookingController as PeminjamBookingController;
+use App\Http\Controllers\Peminjam\DashboardController as PeminjamDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Sarpras\DashboardController as SarprasDashboardController;
 use App\Http\Controllers\Sarpras\InventoryCategoryController as SarprasInventoryCategoryController;
@@ -14,16 +17,16 @@ use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
 use App\Http\Middleware\LogSuperAdminActivity;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', LandingController::class)->name('landing');
 
 Route::get('/dashboard', function () {
     /** @var \App\Models\User $user */
     $user = auth()->user();
 
-    if ($user->hasRole('peminjam') && ! $user->hasVerifiedEmail()) {
-        return redirect()->route('verification.notice');
+    if ($user->hasRole('peminjam')) {
+        return $user->hasVerifiedEmail()
+            ? redirect()->route('peminjam.dashboard')
+            : redirect()->route('verification.notice');
     }
 
     if ($user->hasRole('super_admin')) {
@@ -90,4 +93,17 @@ Route::middleware(['auth', 'permission:inventory.manage'])
         Route::resource('inventory-items', SarprasInventoryItemController::class)->except(['show']);
     });
 
-require __DIR__ . '/auth.php';
+Route::middleware(['auth', 'verified', 'role:peminjam'])
+    ->prefix('peminjam')
+    ->name('peminjam.')
+    ->group(function () {
+        Route::get('dashboard', PeminjamDashboardController::class)->name('dashboard');
+
+        Route::get('bookings', [PeminjamBookingController::class, 'index'])->name('bookings.index');
+        Route::get('bookings/create', [PeminjamBookingController::class, 'create'])->name('bookings.create');
+        Route::post('bookings', [PeminjamBookingController::class, 'store'])->name('bookings.store');
+        Route::get('bookings/{booking}', [PeminjamBookingController::class, 'show'])->name('bookings.show');
+        Route::post('bookings/{booking}/cancel', [PeminjamBookingController::class, 'cancel'])->name('bookings.cancel');
+    });
+
+require __DIR__.'/auth.php';

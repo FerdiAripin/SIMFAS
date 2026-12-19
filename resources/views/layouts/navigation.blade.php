@@ -50,6 +50,15 @@
                         @endcan
                     @endrole
 
+                    @role('peminjam')
+                        <x-nav-link :href="route('peminjam.bookings.index')" :active="request()->routeIs('peminjam.bookings.index', 'peminjam.bookings.show')">
+                            Peminjaman Saya
+                        </x-nav-link>
+                        <x-nav-link :href="route('peminjam.bookings.create')" :active="request()->routeIs('peminjam.bookings.create')">
+                            Ajukan Peminjaman
+                        </x-nav-link>
+                    @endrole
+
                 </div>
             </div>
 
@@ -146,6 +155,15 @@
                         Inventaris
                     </x-responsive-nav-link>
                 @endcan
+            @endrole
+
+            @role('peminjam')
+                <x-responsive-nav-link :href="route('peminjam.bookings.index')" :active="request()->routeIs('peminjam.bookings.index', 'peminjam.bookings.show')">
+                    Peminjaman Saya
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('peminjam.bookings.create')" :active="request()->routeIs('peminjam.bookings.create')">
+                    Ajukan Peminjaman
+                </x-responsive-nav-link>
             @endrole
         </div>
 
