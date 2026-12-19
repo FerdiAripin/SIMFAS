@@ -14,6 +14,7 @@ use App\Http\Controllers\SuperAdmin\IntegrationController as SuperAdminIntegrati
 use App\Http\Controllers\SuperAdmin\PermissionController as SuperAdminPermissionController;
 use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
+use App\Http\Controllers\Peminjam\CalendarController as PeminjamCalendarController;
 use App\Http\Middleware\LogSuperAdminActivity;
 use Illuminate\Support\Facades\Route;
 
@@ -99,6 +100,9 @@ Route::middleware(['auth', 'verified', 'role:peminjam'])
     ->group(function () {
         Route::get('dashboard', PeminjamDashboardController::class)->name('dashboard');
 
+        Route::get('calendar', [PeminjamCalendarController::class, 'index'])->name('calendar.index');
+        Route::get('calendar/events', [PeminjamCalendarController::class, 'events'])->name('calendar.events');
+
         Route::get('bookings', [PeminjamBookingController::class, 'index'])->name('bookings.index');
         Route::get('bookings/create', [PeminjamBookingController::class, 'create'])->name('bookings.create');
         Route::post('bookings', [PeminjamBookingController::class, 'store'])->name('bookings.store');
@@ -106,4 +110,4 @@ Route::middleware(['auth', 'verified', 'role:peminjam'])
         Route::post('bookings/{booking}/cancel', [PeminjamBookingController::class, 'cancel'])->name('bookings.cancel');
     });
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

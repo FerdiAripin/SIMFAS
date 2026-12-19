@@ -5,13 +5,20 @@
         </h2>
     </x-slot>
 
+    @php
+        $selectedRooms = array_map('intval', old('rooms', request()->filled('room') ? [(int) request('room')] : []));
+    @endphp
+
     <div class="py-12">
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
                 <div class="mb-4 p-3 bg-blue-50 text-blue-800 rounded-md text-sm">
                     Pengajuan pada jadwal yang sama dengan peminjam lain tetap diterima. Admin Sarpras yang menentukan
                     pengajuan mana yang disetujui.
+                    Lihat <a href="{{ route('peminjam.calendar.index') }}" class="underline">kalender ketersediaan</a>
+                    untuk memilih waktu.
                 </div>
+
                 <form method="POST" action="{{ route('peminjam.bookings.store') }}">
                     @csrf
 
@@ -19,13 +26,13 @@
                         <div>
                             <x-input-label for="start_at" value="Waktu Mulai" />
                             <x-text-input id="start_at" class="block mt-1 w-full" type="datetime-local" name="start_at"
-                                :value="old('start_at')" required />
+                                :value="old('start_at', request('start_at'))" required />
                             <x-input-error :messages="$errors->get('start_at')" class="mt-2" />
                         </div>
                         <div>
                             <x-input-label for="end_at" value="Waktu Selesai" />
                             <x-text-input id="end_at" class="block mt-1 w-full" type="datetime-local" name="end_at"
-                                :value="old('end_at')" required />
+                                :value="old('end_at', request('end_at'))" required />
                             <x-input-error :messages="$errors->get('end_at')" class="mt-2" />
                         </div>
                     </div>
@@ -44,7 +51,7 @@
                                 <label class="flex items-center">
                                     <input type="checkbox" name="rooms[]" value="{{ $room->id }}"
                                         class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
-                                        @checked(in_array($room->id, array_map('intval', old('rooms', []))))>
+                                        @checked(in_array($room->id, $selectedRooms))>
                                     <span class="ms-2 text-sm text-gray-700">
                                         {{ $room->name }}
                                         <span class="text-gray-500">(kapasitas
@@ -69,7 +76,8 @@
                                             {{ $item->unit }})</span>
                                     </span>
                                     <input type="number" min="0" max="{{ $item->available_stock }}"
-                                        name="items[{{ $item->id }}]" value="{{ old('items.' . $item->id, 0) }}"
+                                        name="items[{{ $item->id }}]"
+                                        value="{{ old('items.' . $item->id, (int) request('item') === $item->id ? 1 : 0) }}"
                                         class="w-24 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                                 </div>
                             @empty

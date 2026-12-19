@@ -51,6 +51,9 @@
                     @endrole
 
                     @role('peminjam')
+                        <x-nav-link :href="route('peminjam.calendar.index')" :active="request()->routeIs('peminjam.calendar.*')">
+                            Kalender
+                        </x-nav-link>
                         <x-nav-link :href="route('peminjam.bookings.index')" :active="request()->routeIs('peminjam.bookings.index', 'peminjam.bookings.show')">
                             Peminjaman Saya
                         </x-nav-link>
@@ -158,6 +161,9 @@
             @endrole
 
             @role('peminjam')
+                <x-responsive-nav-link :href="route('peminjam.calendar.index')" :active="request()->routeIs('peminjam.calendar.*')">
+                    Kalender
+                </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('peminjam.bookings.index')" :active="request()->routeIs('peminjam.bookings.index', 'peminjam.bookings.show')">
                     Peminjaman Saya
                 </x-responsive-nav-link>
