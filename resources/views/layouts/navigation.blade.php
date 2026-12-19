@@ -34,6 +34,22 @@
                         </x-nav-link>
                     @endrole
 
+                    @role('admin_sarpras')
+                        @can('rooms.manage')
+                            <x-nav-link :href="route('sarpras.rooms.index')" :active="request()->routeIs('sarpras.rooms.*')">
+                                Ruangan
+                            </x-nav-link>
+                        @endcan
+                        @can('inventory.manage')
+                            <x-nav-link :href="route('sarpras.inventory-categories.index')" :active="request()->routeIs('sarpras.inventory-categories.*')">
+                                Kategori
+                            </x-nav-link>
+                            <x-nav-link :href="route('sarpras.inventory-items.index')" :active="request()->routeIs('sarpras.inventory-items.*')">
+                                Inventaris
+                            </x-nav-link>
+                        @endcan
+                    @endrole
+
                 </div>
             </div>
 
@@ -114,6 +130,22 @@
                 <x-responsive-nav-link :href="route('super-admin.activity-logs.index')" :active="request()->routeIs('super-admin.activity-logs.*')">
                     Log Aktivitas
                 </x-responsive-nav-link>
+            @endrole
+
+            @role('admin_sarpras')
+                @can('rooms.manage')
+                    <x-responsive-nav-link :href="route('sarpras.rooms.index')" :active="request()->routeIs('sarpras.rooms.*')">
+                        Ruangan
+                    </x-responsive-nav-link>
+                @endcan
+                @can('inventory.manage')
+                    <x-responsive-nav-link :href="route('sarpras.inventory-categories.index')" :active="request()->routeIs('sarpras.inventory-categories.*')">
+                        Kategori
+                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('sarpras.inventory-items.index')" :active="request()->routeIs('sarpras.inventory-items.*')">
+                        Inventaris
+                    </x-responsive-nav-link>
+                @endcan
             @endrole
         </div>
 

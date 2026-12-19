@@ -1,12 +1,17 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Sarpras\DashboardController as SarprasDashboardController;
+use App\Http\Controllers\Sarpras\InventoryCategoryController as SarprasInventoryCategoryController;
+use App\Http\Controllers\Sarpras\InventoryItemController as SarprasInventoryItemController;
+use App\Http\Controllers\Sarpras\RoomController as SarprasRoomController;
 use App\Http\Controllers\SuperAdmin\ActivityLogController as SuperAdminActivityLogController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\IntegrationController as SuperAdminIntegrationController;
 use App\Http\Controllers\SuperAdmin\PermissionController as SuperAdminPermissionController;
 use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
+use App\Http\Middleware\LogSuperAdminActivity;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -14,6 +19,7 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', function () {
+    /** @var \App\Models\User $user */
     $user = auth()->user();
 
     if ($user->hasRole('peminjam') && ! $user->hasVerifiedEmail()) {
@@ -22,6 +28,10 @@ Route::get('/dashboard', function () {
 
     if ($user->hasRole('super_admin')) {
         return redirect()->route('super-admin.dashboard');
+    }
+
+    if ($user->hasRole('admin_sarpras')) {
+        return redirect()->route('sarpras.dashboard');
     }
 
     return view('dashboard');
@@ -33,7 +43,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-Route::middleware(['auth', 'role:super_admin'])
+Route::middleware(['auth', 'role:super_admin', LogSuperAdminActivity::class])
     ->prefix('super-admin')
     ->name('super-admin.')
     ->group(function () {
@@ -54,6 +64,30 @@ Route::middleware(['auth', 'role:super_admin'])
             ->name('integrations.test');
 
         Route::get('activity-logs', [SuperAdminActivityLogController::class, 'index'])->name('activity-logs.index');
+    });
+
+Route::middleware(['auth', 'role:admin_sarpras'])
+    ->prefix('sarpras')
+    ->name('sarpras.')
+    ->group(function () {
+        Route::get('dashboard', SarprasDashboardController::class)->name('dashboard');
+    });
+
+Route::middleware(['auth', 'permission:rooms.manage'])
+    ->prefix('sarpras')
+    ->name('sarpras.')
+    ->group(function () {
+        Route::resource('rooms', SarprasRoomController::class)->except(['show']);
+    });
+
+Route::middleware(['auth', 'permission:inventory.manage'])
+    ->prefix('sarpras')
+    ->name('sarpras.')
+    ->group(function () {
+        Route::resource('inventory-categories', SarprasInventoryCategoryController::class)
+            ->only(['index', 'store', 'destroy']);
+
+        Route::resource('inventory-items', SarprasInventoryItemController::class)->except(['show']);
     });
 
 require __DIR__ . '/auth.php';
