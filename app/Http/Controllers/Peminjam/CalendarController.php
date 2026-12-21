@@ -42,7 +42,7 @@ class CalendarController extends Controller
         $events = collect();
 
         if ($type !== 'item') {
-            $bookingRooms = BookingRoom::with(['booking', 'room'])
+            $bookingRooms = BookingRoom::with(['booking', 'room', 'approvals'])
                 ->whereIn('status', BookingService::ACTIVE_STATUSES)
                 ->when($type === 'room', fn ($query) => $query->where('room_id', (int) $id))
                 ->whereHas('booking', fn ($query) => $query->overlapping($start, $end))
@@ -51,7 +51,7 @@ class CalendarController extends Controller
             foreach ($bookingRooms as $bookingRoom) {
                 $events->push($this->event(
                     $bookingRoom->booking,
-                    $bookingRoom->status,
+                    $this->effectiveStatus($bookingRoom->status, $bookingRoom->approvals),
                     $bookingRoom->room->name,
                     $userId,
                     'room-'.$bookingRoom->id
@@ -60,7 +60,7 @@ class CalendarController extends Controller
         }
 
         if ($type !== 'room') {
-            $bookingItems = BookingItem::with(['booking', 'item'])
+            $bookingItems = BookingItem::with(['booking', 'item', 'approvals'])
                 ->whereIn('status', BookingService::ACTIVE_STATUSES)
                 ->when($type === 'item', fn ($query) => $query->where('inventory_item_id', (int) $id))
                 ->whereHas('booking', fn ($query) => $query->overlapping($start, $end))
@@ -69,7 +69,7 @@ class CalendarController extends Controller
             foreach ($bookingItems as $bookingItem) {
                 $events->push($this->event(
                     $bookingItem->booking,
-                    $bookingItem->status,
+                    $this->effectiveStatus($bookingItem->status, $bookingItem->approvals),
                     $bookingItem->item->name.' × '.$bookingItem->quantity,
                     $userId,
                     'item-'.$bookingItem->id
@@ -78,6 +78,17 @@ class CalendarController extends Controller
         }
 
         return response()->json($events->values());
+    }
+
+    /**
+     * Pengajuan yang sudah disetujui Petugas dan menunggu Admin Sarpras dianggap terisi.
+     */
+    private function effectiveStatus(string $status, $approvals): string
+    {
+        $held = $status === 'pending'
+            && $approvals->contains(fn ($approval) => $approval->step === 'officer' && $approval->status === 'approved');
+
+        return $held ? 'approved' : $status;
     }
 
     private function event(Booking $booking, string $status, string $label, int $userId, string $id): array

@@ -62,6 +62,12 @@
                         </x-nav-link>
                     @endrole
 
+                    @role('petugas_ruangan')
+                        <x-nav-link :href="route('petugas-ruangan.requests.index')" :active="request()->routeIs('petugas-ruangan.requests.*')">
+                            Pengajuan Ruangan
+                        </x-nav-link>
+                    @endrole
+
                 </div>
             </div>
 
@@ -171,6 +177,13 @@
                     Ajukan Peminjaman
                 </x-responsive-nav-link>
             @endrole
+
+            @role('petugas_ruangan')
+                <x-responsive-nav-link :href="route('petugas-ruangan.requests.index')" :active="request()->routeIs('petugas-ruangan.requests.*')">
+                    Pengajuan Ruangan
+                </x-responsive-nav-link>
+            @endrole
+
         </div>
 
         <!-- Responsive Settings Options -->

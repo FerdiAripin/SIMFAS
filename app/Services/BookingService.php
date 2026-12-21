@@ -15,10 +15,6 @@ use Illuminate\Validation\ValidationException;
 
 class BookingService
 {
-    public const ROOM_BLOCKING_STATUSES = ['approved', 'in_use'];
-
-    public const ITEM_RESERVING_STATUSES = ['approved'];
-
     public const ACTIVE_STATUSES = ['pending', 'approved', 'in_use'];
 
     /**
@@ -117,21 +113,149 @@ class BookingService
 
             BookingApproval::where('status', 'pending')
                 ->where(function ($query) use ($roomIds, $itemIds) {
-                    $query->where(fn($sub) => $sub->where('approvable_type', BookingRoom::class)->whereIn('approvable_id', $roomIds))
-                        ->orWhere(fn($sub) => $sub->where('approvable_type', BookingItem::class)->whereIn('approvable_id', $itemIds));
+                    $query->where(fn ($sub) => $sub->where('approvable_type', BookingRoom::class)->whereIn('approvable_id', $roomIds))
+                        ->orWhere(fn ($sub) => $sub->where('approvable_type', BookingItem::class)->whereIn('approvable_id', $itemIds));
                 })
                 ->update(['status' => 'cancelled']);
         });
     }
 
     /**
-     * Ruangan dianggap bentrok hanya jika sudah ada peminjaman yang disetujui atau sedang berjalan.
+     * Keputusan langkah Petugas (ruangan atau barang).
+     */
+    public function officerDecision(BookingRoom|BookingItem $part, User $officer, bool $approve, ?string $note): void
+    {
+        DB::transaction(function () use ($part, $officer, $approve, $note) {
+            $part = $part::whereKey($part->getKey())->lockForUpdate()->firstOrFail();
+            $booking = $part->booking;
+
+            $approval = $part->approvals()
+                ->where('step', 'officer')
+                ->where('status', 'pending')
+                ->first();
+
+            if ($part->status !== 'pending' || ! $approval) {
+                throw ValidationException::withMessages([
+                    'note' => 'Pengajuan ini sudah diproses atau tidak lagi menunggu.',
+                ]);
+            }
+
+            if ($approve) {
+                if ($part instanceof BookingRoom) {
+                    Room::withTrashed()->whereKey($part->room_id)->lockForUpdate()->first();
+
+                    if ($this->roomIsBooked($part->room_id, $booking->start_at, $booking->end_at)) {
+                        throw ValidationException::withMessages([
+                            'note' => 'Tidak dapat disetujui: ruangan sudah disetujui untuk peminjam lain pada jadwal yang beririsan. Tolak pengajuan ini.',
+                        ]);
+                    }
+                } else {
+                    $item = InventoryItem::withTrashed()->whereKey($part->inventory_item_id)->lockForUpdate()->firstOrFail();
+                    $free = $this->itemFreeStock($item, $booking->start_at, $booking->end_at);
+
+                    if ($part->quantity > $free) {
+                        throw ValidationException::withMessages([
+                            'note' => "Stok {$item->name} tidak mencukupi pada jadwal ini (tersedia {$free} {$item->unit}).",
+                        ]);
+                    }
+                }
+            }
+
+            $approval->update([
+                'status' => $approve ? 'approved' : 'rejected',
+                'approver_id' => $officer->id,
+                'note' => $note,
+                'acted_at' => now(),
+            ]);
+
+            if (! $approve) {
+                $part->approvals()->where('status', 'pending')->update(['status' => 'cancelled']);
+                $part->update(['status' => 'rejected']);
+                $this->refreshStatus($booking);
+
+                return;
+            }
+
+            if ($part instanceof BookingRoom) {
+                $this->rejectCompetingRoomRequests($part, $officer);
+            }
+
+            if (! $part->approvals()->where('step', 'admin')->exists()) {
+                $part->update(['status' => 'approved']);
+                $this->refreshStatus($booking);
+            }
+        });
+    }
+
+    /**
+     * Tolak otomatis pengajuan lain yang masih bersaing untuk ruangan dan jadwal yang sama.
+     */
+    private function rejectCompetingRoomRequests(BookingRoom $winner, User $officer): void
+    {
+        $booking = $winner->booking;
+
+        $competitors = BookingRoom::with('booking')
+            ->where('room_id', $winner->room_id)
+            ->where('id', '!=', $winner->id)
+            ->where('status', 'pending')
+            ->whereDoesntHave('approvals', fn ($approval) => $approval->where('step', 'officer')->where('status', 'approved'))
+            ->whereHas('booking', fn ($query) => $query->overlapping($booking->start_at, $booking->end_at))
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($competitors as $competitor) {
+            $competitor->approvals()
+                ->where('step', 'officer')
+                ->where('status', 'pending')
+                ->update([
+                    'status' => 'rejected',
+                    'approver_id' => $officer->id,
+                    'note' => 'Ditolak otomatis: ruangan sudah ada yang mengisi (pengajuan lain pada jadwal ini sudah disetujui).',
+                    'acted_at' => now(),
+                ]);
+
+            $competitor->approvals()->where('status', 'pending')->update(['status' => 'cancelled']);
+            $competitor->update(['status' => 'rejected']);
+
+            $this->refreshStatus($competitor->booking);
+        }
+    }
+
+    /**
+     * Hitung ulang status pengajuan dari status semua bagiannya.
+     */
+    public function refreshStatus(Booking $booking): void
+    {
+        if (! in_array($booking->status, ['pending', 'approved'], true)) {
+            return;
+        }
+
+        $statuses = $booking->rooms()->pluck('status')->merge($booking->items()->pluck('status'));
+
+        if ($statuses->isEmpty()) {
+            return;
+        }
+
+        $new = match (true) {
+            $statuses->contains('pending') => 'pending',
+            $statuses->contains(fn ($status) => in_array($status, ['approved', 'in_use', 'completed'], true)) => 'approved',
+            $statuses->contains('rejected') => 'rejected',
+            default => 'cancelled',
+        };
+
+        if ($new !== $booking->status) {
+            $booking->update(['status' => $new]);
+        }
+    }
+
+    /**
+     * Ruangan dianggap terpakai jika sudah disetujui/berjalan, atau sudah disetujui Petugas dan menunggu Admin Sarpras.
      */
     public function roomIsBooked(int $roomId, Carbon $start, Carbon $end): bool
     {
         return BookingRoom::where('room_id', $roomId)
-            ->whereIn('status', self::ROOM_BLOCKING_STATUSES)
-            ->whereHas('booking', fn($query) => $query->overlapping($start, $end))
+            ->blocking()
+            ->whereHas('booking', fn ($query) => $query->overlapping($start, $end))
             ->exists();
     }
 
@@ -143,8 +267,8 @@ class BookingService
         return BookingRoom::with('booking')
             ->where('room_id', $roomId)
             ->where('status', 'pending')
-            ->when($exceptBookingRoomId, fn($query) => $query->where('id', '!=', $exceptBookingRoomId))
-            ->whereHas('booking', fn($query) => $query->overlapping($start, $end))
+            ->when($exceptBookingRoomId, fn ($query) => $query->where('id', '!=', $exceptBookingRoomId))
+            ->whereHas('booking', fn ($query) => $query->overlapping($start, $end))
             ->get();
     }
 
@@ -152,15 +276,15 @@ class BookingService
     {
         return BookingRoom::where('room_id', $roomId)
             ->whereIn('status', self::ACTIVE_STATUSES)
-            ->whereHas('booking', fn($query) => $query->where('user_id', $userId)->overlapping($start, $end))
+            ->whereHas('booking', fn ($query) => $query->where('user_id', $userId)->overlapping($start, $end))
             ->exists();
     }
 
     public function itemFreeStock(InventoryItem $item, Carbon $start, Carbon $end): int
     {
         $reserved = (int) BookingItem::where('inventory_item_id', $item->id)
-            ->whereIn('status', self::ITEM_RESERVING_STATUSES)
-            ->whereHas('booking', fn($query) => $query->overlapping($start, $end))
+            ->reserving()
+            ->whereHas('booking', fn ($query) => $query->overlapping($start, $end))
             ->sum('quantity');
 
         return max(0, $item->available_stock - $reserved);

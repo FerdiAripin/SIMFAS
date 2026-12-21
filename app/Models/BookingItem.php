@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -23,5 +24,21 @@ class BookingItem extends Model
     public function approvals(): MorphMany
     {
         return $this->morphMany(BookingApproval::class, 'approvable');
+    }
+
+    /**
+     * Stok terpegang: sudah disetujui, atau sudah disetujui Petugas dan menunggu Admin Sarpras.
+     */
+    public function scopeReserving(Builder $query): Builder
+    {
+        return $query->where(function ($outer) {
+            $outer->where('status', 'approved')
+                ->orWhere(function ($held) {
+                    $held->where('status', 'pending')
+                        ->whereHas('approvals', fn ($approval) => $approval
+                            ->where('step', 'officer')
+                            ->where('status', 'approved'));
+                });
+        });
     }
 }

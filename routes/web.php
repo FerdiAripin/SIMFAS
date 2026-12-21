@@ -16,6 +16,8 @@ use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
 use App\Http\Controllers\Peminjam\CalendarController as PeminjamCalendarController;
 use App\Http\Middleware\LogSuperAdminActivity;
+use App\Http\Controllers\PetugasRuangan\DashboardController as PetugasRuanganDashboardController;
+use App\Http\Controllers\PetugasRuangan\RequestController as PetugasRuanganRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('landing');
@@ -32,6 +34,10 @@ Route::get('/dashboard', function () {
 
     if ($user->hasRole('super_admin')) {
         return redirect()->route('super-admin.dashboard');
+    }
+
+    if ($user->hasRole('petugas_ruangan')) {
+        return redirect()->route('petugas-ruangan.dashboard');
     }
 
     if ($user->hasRole('admin_sarpras')) {
@@ -108,6 +114,18 @@ Route::middleware(['auth', 'verified', 'role:peminjam'])
         Route::post('bookings', [PeminjamBookingController::class, 'store'])->name('bookings.store');
         Route::get('bookings/{booking}', [PeminjamBookingController::class, 'show'])->name('bookings.show');
         Route::post('bookings/{booking}/cancel', [PeminjamBookingController::class, 'cancel'])->name('bookings.cancel');
+    });
+
+Route::middleware(['auth', 'permission:room-requests.review'])
+    ->prefix('petugas-ruangan')
+    ->name('petugas-ruangan.')
+    ->group(function () {
+        Route::get('dashboard', PetugasRuanganDashboardController::class)->name('dashboard');
+
+        Route::get('requests', [PetugasRuanganRequestController::class, 'index'])->name('requests.index');
+        Route::get('requests/{bookingRoom}', [PetugasRuanganRequestController::class, 'show'])->name('requests.show');
+        Route::post('requests/{bookingRoom}/approve', [PetugasRuanganRequestController::class, 'approve'])->name('requests.approve');
+        Route::post('requests/{bookingRoom}/reject', [PetugasRuanganRequestController::class, 'reject'])->name('requests.reject');
     });
 
 require __DIR__ . '/auth.php';
