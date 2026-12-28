@@ -13,19 +13,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 
 class BookingController extends Controller
 {
-    public function __construct(private BookingService $bookings)
-    {
-    }
+    public function __construct(private BookingService $bookings) {}
 
     public function index(Request $request): View
     {
         $bookings = Booking::where('user_id', Auth::id())
             ->with(['rooms.room', 'items.item'])
-            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
+            ->when($request->filled('status'), fn($query) => $query->where('status', $request->string('status')->toString()))
             ->latest('id')
             ->paginate(10)
             ->withQueryString();
@@ -43,6 +42,34 @@ class BookingController extends Controller
             ->get();
 
         return view('peminjam.bookings.create', compact('rooms', 'items'));
+    }
+
+    public function availability(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'start_at' => ['required', 'date'],
+            'end_at' => ['required', 'date', 'after:start_at'],
+        ]);
+
+        $start = Carbon::parse($data['start_at']);
+        $end = Carbon::parse($data['end_at']);
+        $userId = $request->user()->id;
+
+        $rooms = Room::where('status', 'active')->pluck('id')->mapWithKeys(function ($id) use ($start, $end, $userId) {
+            $state = match (true) {
+                $this->bookings->roomIsBooked($id, $start, $end) => 'booked',
+                $this->bookings->userHasRoomRequest($userId, $id, $start, $end) => 'mine',
+                default => 'free',
+            };
+
+            return [$id => $state];
+        });
+
+        $items = InventoryItem::where('status', 'active')->get()->mapWithKeys(
+            fn($item) => [$item->id => $this->bookings->itemFreeStock($item, $start, $end)]
+        );
+
+        return response()->json(['rooms' => $rooms, 'items' => $items]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -63,8 +90,8 @@ class BookingController extends Controller
         $roomIds = array_values(array_unique(array_map('intval', $data['rooms'] ?? [])));
 
         $itemQuantities = collect($data['items'] ?? [])
-            ->map(fn ($quantity) => (int) $quantity)
-            ->filter(fn ($quantity) => $quantity > 0)
+            ->map(fn($quantity) => (int) $quantity)
+            ->filter(fn($quantity) => $quantity > 0)
             ->all();
 
         if (! $roomIds && ! $itemQuantities) {
@@ -87,7 +114,7 @@ class BookingController extends Controller
 
         return redirect()
             ->route('peminjam.bookings.show', $booking)
-            ->with('status', 'Pengajuan berhasil dikirim dengan kode '.$booking->booking_code.'.');
+            ->with('status', 'Pengajuan berhasil dikirim dengan kode ' . $booking->booking_code . '.');
     }
 
     public function show(Booking $booking): View

@@ -48,14 +48,15 @@
                         <x-input-label value="Ruangan" />
                         <div class="mt-2 space-y-2">
                             @forelse ($rooms as $room)
-                                <label class="flex items-center">
-                                    <input type="checkbox" name="rooms[]" value="{{ $room->id }}"
+                                <label class="flex items-center" data-room-row="{{ $room->id }}">
+                                    <input type="checkbox" name="rooms[]" value="{{ $room->id }}" data-room-checkbox
                                         class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
                                         @checked(in_array($room->id, $selectedRooms))>
                                     <span class="ms-2 text-sm text-gray-700">
                                         {{ $room->name }}
                                         <span class="text-gray-500">(kapasitas
                                             {{ $room->capacity }}{{ $room->location ? ', ' . $room->location : '' }})</span>
+                                        <span class="ms-1 text-xs" data-room-note></span>
                                     </span>
                                 </label>
                             @empty
@@ -69,14 +70,15 @@
                         <x-input-label value="Barang Inventaris (isi jumlah, kosongkan atau 0 jika tidak dipinjam)" />
                         <div class="mt-2 space-y-2">
                             @forelse ($items as $item)
-                                <div class="flex items-center justify-between gap-4">
+                                <div class="flex items-center justify-between gap-4" data-item-row="{{ $item->id }}"
+                                    data-stock="{{ $item->available_stock }}" data-unit="{{ $item->unit }}">
                                     <span class="text-sm text-gray-700">
                                         {{ $item->name }}
-                                        <span class="text-gray-500">(tersedia {{ $item->available_stock }}
-                                            {{ $item->unit }})</span>
+                                        <span class="text-gray-500" data-item-note>(stok {{ $item->available_stock }}
+                                            {{ $item->unit }}, pilih jadwal untuk melihat ketersediaan)</span>
                                     </span>
                                     <input type="number" min="0" max="{{ $item->available_stock }}"
-                                        name="items[{{ $item->id }}]"
+                                        data-item-input name="items[{{ $item->id }}]"
                                         value="{{ old('items.' . $item->id, (int) request('item') === $item->id ? 1 : 0) }}"
                                         class="w-24 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                                 </div>
@@ -96,4 +98,118 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const url = @json(route('peminjam.bookings.availability'));
+            const startEl = document.getElementById('start_at');
+            const endEl = document.getElementById('end_at');
+
+            const roomRows = document.querySelectorAll('[data-room-row]');
+            const itemRows = document.querySelectorAll('[data-item-row]');
+
+            function setNote(el, text, colorClass) {
+                el.textContent = text;
+                el.className = el.className.replace(/\btext-(gray|red|green|yellow)-\d+\b/g, '').trim() + ' ' +
+                    colorClass;
+            }
+
+            function reset() {
+                roomRows.forEach((row) => {
+                    const box = row.querySelector('[data-room-checkbox]');
+                    box.disabled = false;
+                    setNote(row.querySelector('[data-room-note]'), '', 'text-gray-500');
+                });
+
+                itemRows.forEach((row) => {
+                    const input = row.querySelector('[data-item-input]');
+                    const stock = row.dataset.stock;
+                    input.disabled = false;
+                    input.max = stock;
+                    setNote(
+                        row.querySelector('[data-item-note]'),
+                        '(stok ' + stock + ' ' + row.dataset.unit +
+                        ', pilih jadwal untuk melihat ketersediaan)',
+                        'text-gray-500'
+                    );
+                });
+            }
+
+            async function refresh() {
+                if (!startEl.value || !endEl.value || endEl.value <= startEl.value) {
+                    reset();
+                    return;
+                }
+
+                const params = new URLSearchParams({
+                    start_at: startEl.value,
+                    end_at: endEl.value
+                });
+
+                try {
+                    const response = await fetch(url + '?' + params.toString(), {
+                        headers: {
+                            'Accept': 'application/json'
+                        },
+                    });
+
+                    if (!response.ok) {
+                        reset();
+                        return;
+                    }
+
+                    const data = await response.json();
+
+                    roomRows.forEach((row) => {
+                        const state = data.rooms[row.dataset.roomRow];
+                        const box = row.querySelector('[data-room-checkbox]');
+                        const note = row.querySelector('[data-room-note]');
+
+                        if (state === 'booked') {
+                            box.checked = false;
+                            box.disabled = true;
+                            setNote(note, 'sudah terisi pada jadwal ini', 'text-red-600');
+                        } else if (state === 'mine') {
+                            box.checked = false;
+                            box.disabled = true;
+                            setNote(note, 'kamu sudah mengajukan ruangan ini pada jadwal ini',
+                                'text-yellow-600');
+                        } else {
+                            box.disabled = false;
+                            setNote(note, 'tersedia pada jadwal ini', 'text-green-600');
+                        }
+                    });
+
+                    itemRows.forEach((row) => {
+                        const free = data.items[row.dataset.itemRow];
+                        const input = row.querySelector('[data-item-input]');
+                        const note = row.querySelector('[data-item-note]');
+                        const unit = row.dataset.unit;
+
+                        if (free === undefined) {
+                            return;
+                        }
+
+                        if (free <= 0) {
+                            input.value = 0;
+                            input.disabled = true;
+                            setNote(note, '(habis pada jadwal ini)', 'text-red-600');
+                        } else {
+                            input.disabled = false;
+                            input.max = free;
+                            setNote(note, '(tersedia ' + free + ' ' + unit + ' pada jadwal ini)',
+                                'text-green-600');
+                        }
+                    });
+                } catch (error) {
+                    reset();
+                }
+            }
+
+            startEl.addEventListener('change', refresh);
+            endEl.addEventListener('change', refresh);
+
+            refresh();
+        });
+    </script>
 </x-app-layout>

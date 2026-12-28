@@ -18,6 +18,8 @@ use App\Http\Controllers\Peminjam\CalendarController as PeminjamCalendarControll
 use App\Http\Middleware\LogSuperAdminActivity;
 use App\Http\Controllers\PetugasRuangan\DashboardController as PetugasRuanganDashboardController;
 use App\Http\Controllers\PetugasRuangan\RequestController as PetugasRuanganRequestController;
+use App\Http\Controllers\PetugasInventaris\DashboardController as PetugasInventarisDashboardController;
+use App\Http\Controllers\PetugasInventaris\RequestController as PetugasInventarisRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('landing');
@@ -42,6 +44,10 @@ Route::get('/dashboard', function () {
 
     if ($user->hasRole('admin_sarpras')) {
         return redirect()->route('sarpras.dashboard');
+    }
+
+    if ($user->hasRole('petugas_inventaris')) {
+        return redirect()->route('petugas-inventaris.dashboard');
     }
 
     return view('dashboard');
@@ -111,6 +117,7 @@ Route::middleware(['auth', 'verified', 'role:peminjam'])
 
         Route::get('bookings', [PeminjamBookingController::class, 'index'])->name('bookings.index');
         Route::get('bookings/create', [PeminjamBookingController::class, 'create'])->name('bookings.create');
+        Route::get('bookings/availability', [PeminjamBookingController::class, 'availability'])->name('bookings.availability');
         Route::post('bookings', [PeminjamBookingController::class, 'store'])->name('bookings.store');
         Route::get('bookings/{booking}', [PeminjamBookingController::class, 'show'])->name('bookings.show');
         Route::post('bookings/{booking}/cancel', [PeminjamBookingController::class, 'cancel'])->name('bookings.cancel');
@@ -126,6 +133,18 @@ Route::middleware(['auth', 'permission:room-requests.review'])
         Route::get('requests/{bookingRoom}', [PetugasRuanganRequestController::class, 'show'])->name('requests.show');
         Route::post('requests/{bookingRoom}/approve', [PetugasRuanganRequestController::class, 'approve'])->name('requests.approve');
         Route::post('requests/{bookingRoom}/reject', [PetugasRuanganRequestController::class, 'reject'])->name('requests.reject');
+    });
+
+Route::middleware(['auth', 'permission:item-requests.review'])
+    ->prefix('petugas-inventaris')
+    ->name('petugas-inventaris.')
+    ->group(function () {
+        Route::get('dashboard', PetugasInventarisDashboardController::class)->name('dashboard');
+
+        Route::get('requests', [PetugasInventarisRequestController::class, 'index'])->name('requests.index');
+        Route::get('requests/{bookingItem}', [PetugasInventarisRequestController::class, 'show'])->name('requests.show');
+        Route::post('requests/{bookingItem}/approve', [PetugasInventarisRequestController::class, 'approve'])->name('requests.approve');
+        Route::post('requests/{bookingItem}/reject', [PetugasInventarisRequestController::class, 'reject'])->name('requests.reject');
     });
 
 require __DIR__ . '/auth.php';

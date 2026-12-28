@@ -68,6 +68,12 @@
                         </x-nav-link>
                     @endrole
 
+                    @role('petugas_inventaris')
+                        <x-nav-link :href="route('petugas-inventaris.requests.index')" :active="request()->routeIs('petugas-inventaris.requests.*')">
+                            Pengajuan Barang
+                        </x-nav-link>
+                    @endrole
+
                 </div>
             </div>
 
@@ -181,6 +187,12 @@
             @role('petugas_ruangan')
                 <x-responsive-nav-link :href="route('petugas-ruangan.requests.index')" :active="request()->routeIs('petugas-ruangan.requests.*')">
                     Pengajuan Ruangan
+                </x-responsive-nav-link>
+            @endrole
+
+            @role('petugas_inventaris')
+                <x-responsive-nav-link :href="route('petugas-inventaris.requests.index')" :active="request()->routeIs('petugas-inventaris.requests.*')">
+                    Pengajuan Barang
                 </x-responsive-nav-link>
             @endrole
 

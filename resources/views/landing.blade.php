@@ -10,12 +10,12 @@
 
                 @auth
                     <a href="{{ route('dashboard') }}"
-                       class="px-4 py-2 bg-gray-800 text-white rounded-md text-xs font-semibold uppercase tracking-widest hover:bg-gray-700">Dashboard</a>
+                        class="px-4 py-2 bg-gray-800 text-white rounded-md text-xs font-semibold uppercase tracking-widest hover:bg-gray-700">Dashboard</a>
                 @else
                     <a href="{{ route('login') }}" class="text-gray-600 hover:text-gray-900">Login Peminjam</a>
                     <a href="{{ route('staff.login') }}" class="text-gray-600 hover:text-gray-900">Login Staf</a>
                     <a href="{{ route('register') }}"
-                       class="px-4 py-2 bg-gray-800 text-white rounded-md text-xs font-semibold uppercase tracking-widest hover:bg-gray-700">Daftar</a>
+                        class="px-4 py-2 bg-gray-800 text-white rounded-md text-xs font-semibold uppercase tracking-widest hover:bg-gray-700">Daftar</a>
                 @endauth
             </nav>
         </div>
@@ -31,12 +31,14 @@
             <div class="mt-8 flex flex-wrap justify-center gap-3">
                 @auth
                     <a href="{{ route('dashboard') }}"
-                       class="px-6 py-3 bg-gray-800 text-white rounded-md text-sm font-semibold hover:bg-gray-700">Buka Dashboard</a>
+                        class="px-6 py-3 bg-gray-800 text-white rounded-md text-sm font-semibold hover:bg-gray-700">Buka
+                        Dashboard</a>
                 @else
                     <a href="{{ route('register') }}"
-                       class="px-6 py-3 bg-gray-800 text-white rounded-md text-sm font-semibold hover:bg-gray-700">Daftar Sebagai Peminjam</a>
+                        class="px-6 py-3 bg-gray-800 text-white rounded-md text-sm font-semibold hover:bg-gray-700">Daftar
+                        Sebagai Peminjam</a>
                     <a href="{{ route('login') }}"
-                       class="px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-md text-sm font-semibold hover:bg-gray-50">Masuk</a>
+                        class="px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-md text-sm font-semibold hover:bg-gray-50">Masuk</a>
                 @endauth
             </div>
         </div>
@@ -50,7 +52,8 @@
                     @if ($room->photoUrl())
                         <img src="{{ $room->photoUrl() }}" alt="{{ $room->name }}" class="h-40 w-full object-cover">
                     @else
-                        <div class="h-40 w-full bg-gray-200 flex items-center justify-center text-gray-400 text-sm">Tanpa foto</div>
+                        <div class="h-40 w-full bg-gray-200 flex items-center justify-center text-gray-400 text-sm">
+                            Tanpa foto</div>
                     @endif
                     <div class="p-4">
                         <h3 class="font-semibold text-gray-900">{{ $room->name }}</h3>
@@ -72,12 +75,14 @@
                     @if ($item->photoUrl())
                         <img src="{{ $item->photoUrl() }}" alt="{{ $item->name }}" class="h-40 w-full object-cover">
                     @else
-                        <div class="h-40 w-full bg-gray-200 flex items-center justify-center text-gray-400 text-sm">Tanpa foto</div>
+                        <div class="h-40 w-full bg-gray-200 flex items-center justify-center text-gray-400 text-sm">
+                            Tanpa foto</div>
                     @endif
                     <div class="p-4">
                         <h3 class="font-semibold text-gray-900">{{ $item->name }}</h3>
                         <p class="mt-1 text-sm text-gray-600">{{ $item->category->name ?? 'Tanpa kategori' }}</p>
-                        <p class="mt-1 text-sm text-gray-600">Tersedia {{ $item->available_stock }} {{ $item->unit }}</p>
+                        <p class="mt-1 text-sm text-gray-600">Stok {{ $item->available_stock }} {{ $item->unit }}
+                        </p>
                     </div>
                 </div>
             @empty
@@ -90,11 +95,16 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <h2 class="text-2xl font-semibold text-gray-900">Panduan Peminjaman</h2>
             <ol class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 text-sm text-gray-700">
-                <li class="p-4 bg-gray-50 rounded-lg"><strong>1. Daftar dan login.</strong> Buat akun peminjam dan verifikasi email.</li>
-                <li class="p-4 bg-gray-50 rounded-lg"><strong>2. Ajukan peminjaman.</strong> Pilih ruangan atau barang, tentukan tanggal, waktu, dan keperluan.</li>
-                <li class="p-4 bg-gray-50 rounded-lg"><strong>3. Tunggu persetujuan.</strong> Petugas dan Admin Sarpras memeriksa pengajuanmu.</li>
-                <li class="p-4 bg-gray-50 rounded-lg"><strong>4. Terima Booking Pass.</strong> Dokumen PDF dengan QR Code dikirim lewat email dan WhatsApp.</li>
-                <li class="p-4 bg-gray-50 rounded-lg"><strong>5. Gunakan dan kembalikan.</strong> Tunjukkan QR Code ke petugas, lalu kembalikan fasilitas dalam kondisi baik.</li>
+                <li class="p-4 bg-gray-50 rounded-lg"><strong>1. Daftar dan login.</strong> Buat akun peminjam dan
+                    verifikasi email.</li>
+                <li class="p-4 bg-gray-50 rounded-lg"><strong>2. Ajukan peminjaman.</strong> Pilih ruangan atau barang,
+                    tentukan tanggal, waktu, dan keperluan.</li>
+                <li class="p-4 bg-gray-50 rounded-lg"><strong>3. Tunggu persetujuan.</strong> Petugas dan Admin Sarpras
+                    memeriksa pengajuanmu.</li>
+                <li class="p-4 bg-gray-50 rounded-lg"><strong>4. Terima Booking Pass.</strong> Dokumen PDF dengan QR
+                    Code dikirim lewat email dan WhatsApp.</li>
+                <li class="p-4 bg-gray-50 rounded-lg"><strong>5. Gunakan dan kembalikan.</strong> Tunjukkan QR Code ke
+                    petugas, lalu kembalikan fasilitas dalam kondisi baik.</li>
             </ol>
         </div>
     </section>

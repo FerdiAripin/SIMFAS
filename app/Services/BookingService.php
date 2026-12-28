@@ -58,7 +58,7 @@ class BookingService
                 $free = $this->itemFreeStock($item, $start, $end);
 
                 if ($quantity > $free) {
-                    $errors['items'][] = "Stok {$item->name} tidak mencukupi pada waktu tersebut (tersedia {$free} {$item->unit}).";
+                    $errors['items'][] = "Stok {$item->name} tidak mencukupi pada waktu tersebut: diminta {$quantity}, sisa {$free} {$item->unit} pada jadwal itu.";
                 }
             }
 
@@ -184,6 +184,10 @@ class BookingService
                 $part->update(['status' => 'approved']);
                 $this->refreshStatus($booking);
             }
+
+            if ($part instanceof BookingItem) {
+                $this->rejectInsufficientItemRequests($part, $officer);
+            }
         });
     }
 
@@ -204,21 +208,64 @@ class BookingService
             ->get();
 
         foreach ($competitors as $competitor) {
-            $competitor->approvals()
-                ->where('step', 'officer')
-                ->where('status', 'pending')
-                ->update([
-                    'status' => 'rejected',
-                    'approver_id' => $officer->id,
-                    'note' => 'Ditolak otomatis: ruangan sudah ada yang mengisi (pengajuan lain pada jadwal ini sudah disetujui).',
-                    'acted_at' => now(),
-                ]);
-
-            $competitor->approvals()->where('status', 'pending')->update(['status' => 'cancelled']);
-            $competitor->update(['status' => 'rejected']);
-
-            $this->refreshStatus($competitor->booking);
+            $this->autoReject(
+                $competitor,
+                $officer,
+                'Ditolak otomatis: ruangan sudah ada yang mengisi (pengajuan lain pada jadwal ini sudah disetujui).'
+            );
         }
+    }
+
+    /**
+     * Tolak otomatis pengajuan barang lain yang jumlahnya sudah tidak muat di sisa stok.
+     */
+    private function rejectInsufficientItemRequests(BookingItem $approved, User $officer): void
+    {
+        $booking = $approved->booking;
+        $item = InventoryItem::withTrashed()->find($approved->inventory_item_id);
+
+        if (! $item) {
+            return;
+        }
+
+        $competitors = BookingItem::with('booking')
+            ->where('inventory_item_id', $approved->inventory_item_id)
+            ->where('id', '!=', $approved->id)
+            ->where('status', 'pending')
+            ->whereDoesntHave('approvals', fn ($approval) => $approval->where('step', 'officer')->where('status', 'approved'))
+            ->whereHas('booking', fn ($query) => $query->overlapping($booking->start_at, $booking->end_at))
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($competitors as $competitor) {
+            $free = $this->itemFreeStock($item, $competitor->booking->start_at, $competitor->booking->end_at);
+
+            if ($competitor->quantity > $free) {
+                $this->autoReject(
+                    $competitor,
+                    $officer,
+                    'Ditolak otomatis: stok tidak mencukupi (sebagian stok sudah disetujui untuk peminjam lain pada jadwal ini).'
+                );
+            }
+        }
+    }
+
+    private function autoReject(BookingRoom|BookingItem $part, User $officer, string $note): void
+    {
+        $part->approvals()
+            ->where('step', 'officer')
+            ->where('status', 'pending')
+            ->update([
+                'status' => 'rejected',
+                'approver_id' => $officer->id,
+                'note' => $note,
+                'acted_at' => now(),
+            ]);
+
+        $part->approvals()->where('status', 'pending')->update(['status' => 'cancelled']);
+        $part->update(['status' => 'rejected']);
+
+        $this->refreshStatus($part->booking);
     }
 
     /**
@@ -268,6 +315,19 @@ class BookingService
             ->where('room_id', $roomId)
             ->where('status', 'pending')
             ->when($exceptBookingRoomId, fn ($query) => $query->where('id', '!=', $exceptBookingRoomId))
+            ->whereHas('booking', fn ($query) => $query->overlapping($start, $end))
+            ->get();
+    }
+
+    /**
+     * Pengajuan lain yang masih bersaing (menunggu) untuk barang dan jadwal yang beririsan.
+     */
+    public function competingItemRequests(int $itemId, Carbon $start, Carbon $end, ?int $exceptBookingItemId = null)
+    {
+        return BookingItem::with('booking')
+            ->where('inventory_item_id', $itemId)
+            ->where('status', 'pending')
+            ->when($exceptBookingItemId, fn ($query) => $query->where('id', '!=', $exceptBookingItemId))
             ->whereHas('booking', fn ($query) => $query->overlapping($start, $end))
             ->get();
     }

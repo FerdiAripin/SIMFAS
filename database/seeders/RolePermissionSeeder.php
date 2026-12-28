@@ -24,10 +24,15 @@ class RolePermissionSeeder extends Seeder
             'room-requests.review',
         ];
 
+        $petugasInventarisPermissions = [
+            'item-requests.review',
+        ];
+
         $allPermissions = array_merge(
             config('simfas.core_permissions'),
             $sarprasPermissions,
-            $petugasRuanganPermissions
+            $petugasRuanganPermissions,
+            $petugasInventarisPermissions
         );
 
         foreach ($allPermissions as $permission) {
@@ -41,6 +46,7 @@ class RolePermissionSeeder extends Seeder
         Role::findByName('super_admin', 'web')->syncPermissions(Permission::all());
         Role::findByName('admin_sarpras', 'web')->givePermissionTo($sarprasPermissions);
         Role::findByName('petugas_ruangan', 'web')->givePermissionTo($petugasRuanganPermissions);
+        Role::findByName('petugas_inventaris', 'web')->givePermissionTo($petugasInventarisPermissions);
 
         $admin = User::firstOrCreate(
             ['email' => 'superadmin@simfas.test'],
