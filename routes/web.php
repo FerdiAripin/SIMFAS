@@ -20,6 +20,8 @@ use App\Http\Controllers\PetugasRuangan\DashboardController as PetugasRuanganDas
 use App\Http\Controllers\PetugasRuangan\RequestController as PetugasRuanganRequestController;
 use App\Http\Controllers\PetugasInventaris\DashboardController as PetugasInventarisDashboardController;
 use App\Http\Controllers\PetugasInventaris\RequestController as PetugasInventarisRequestController;
+use App\Http\Controllers\Sarpras\ApprovalController as SarprasApprovalController;
+use App\Http\Controllers\Sarpras\BookingController as SarprasBookingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('landing');
@@ -145,6 +147,31 @@ Route::middleware(['auth', 'permission:item-requests.review'])
         Route::get('requests/{bookingItem}', [PetugasInventarisRequestController::class, 'show'])->name('requests.show');
         Route::post('requests/{bookingItem}/approve', [PetugasInventarisRequestController::class, 'approve'])->name('requests.approve');
         Route::post('requests/{bookingItem}/reject', [PetugasInventarisRequestController::class, 'reject'])->name('requests.reject');
+    });
+
+Route::middleware(['auth', 'permission:bookings.approve'])
+    ->prefix('sarpras')
+    ->name('sarpras.')
+    ->group(function () {
+        Route::get('approvals', [SarprasApprovalController::class, 'index'])->name('approvals.index');
+
+        Route::get('approvals/{type}/{id}', [SarprasApprovalController::class, 'show'])
+            ->where(['type' => 'room|item', 'id' => '[0-9]+'])
+            ->name('approvals.show');
+        Route::post('approvals/{type}/{id}/approve', [SarprasApprovalController::class, 'approve'])
+            ->where(['type' => 'room|item', 'id' => '[0-9]+'])
+            ->name('approvals.approve');
+        Route::post('approvals/{type}/{id}/reject', [SarprasApprovalController::class, 'reject'])
+            ->where(['type' => 'room|item', 'id' => '[0-9]+'])
+            ->name('approvals.reject');
+    });
+
+Route::middleware(['auth', 'permission:bookings.monitor'])
+    ->prefix('sarpras')
+    ->name('sarpras.')
+    ->group(function () {
+        Route::get('bookings', [SarprasBookingController::class, 'index'])->name('bookings.index');
+        Route::get('bookings/{booking}', [SarprasBookingController::class, 'show'])->name('bookings.show');
     });
 
 require __DIR__ . '/auth.php';

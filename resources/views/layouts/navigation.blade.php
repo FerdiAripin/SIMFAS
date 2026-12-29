@@ -48,6 +48,16 @@
                                 Inventaris
                             </x-nav-link>
                         @endcan
+                        @can('bookings.approve')
+                            <x-nav-link :href="route('sarpras.approvals.index')" :active="request()->routeIs('sarpras.approvals.*')">
+                                Persetujuan
+                            </x-nav-link>
+                        @endcan
+                        @can('bookings.monitor')
+                            <x-nav-link :href="route('sarpras.bookings.index')" :active="request()->routeIs('sarpras.bookings.*')">
+                                Semua Peminjaman
+                            </x-nav-link>
+                        @endcan
                     @endrole
 
                     @role('peminjam')
@@ -168,6 +178,16 @@
                     </x-responsive-nav-link>
                     <x-responsive-nav-link :href="route('sarpras.inventory-items.index')" :active="request()->routeIs('sarpras.inventory-items.*')">
                         Inventaris
+                    </x-responsive-nav-link>
+                @endcan
+                @can('bookings.approve')
+                    <x-responsive-nav-link :href="route('sarpras.approvals.index')" :active="request()->routeIs('sarpras.approvals.*')">
+                        Persetujuan
+                    </x-responsive-nav-link>
+                @endcan
+                @can('bookings.monitor')
+                    <x-responsive-nav-link :href="route('sarpras.bookings.index')" :active="request()->routeIs('sarpras.bookings.*')">
+                        Semua Peminjaman
                     </x-responsive-nav-link>
                 @endcan
             @endrole

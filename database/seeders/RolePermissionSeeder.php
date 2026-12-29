@@ -18,6 +18,8 @@ class RolePermissionSeeder extends Seeder
         $sarprasPermissions = [
             'rooms.manage',
             'inventory.manage',
+            'bookings.approve',
+            'bookings.monitor',
         ];
 
         $petugasRuanganPermissions = [
